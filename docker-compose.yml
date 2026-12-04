@@ -1,0 +1,68 @@
+services:
+  duress_app:
+    build: .
+    container_name: duress_app
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8090:3000"
+    depends_on:
+      - nc-bridge
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - duress_audit:/audit
+      - duress_sessions:/sessions
+    networks: [front, back]
+    logging:
+      driver: k8s-file
+      options:
+        max-size: 1m
+
+  nc-bridge:
+    build:
+      context: .
+      dockerfile: bridge/Dockerfile
+    container_name: duress_bridge
+    restart: unless-stopped
+    env_file:
+      - bridge.env
+    environment:
+      BRIDGE_TOKEN: ${BRIDGE_TOKEN}
+      NEXTCLOUD_CONTAINER: ${NEXTCLOUD_CONTAINER:-nextcloud_app}
+      PODMAN_SOCKET: /run/podman.sock
+      QUEUE_FILE: /data/queue.json
+      AUDIT_LOG_DIR: /data/audit
+      AUDIT_ENABLED: ${AUDIT_ENABLED:-true}
+      AUDIT_RETENTION_DAYS: ${AUDIT_RETENTION_DAYS:-3}
+      AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:-}
+      LOG_USERNAMES: ${LOG_USERNAMES:-true}
+      NTFY_URL: ${NTFY_URL:-}
+      NTFY_TOPIC: ${NTFY_TOPIC:-}
+      NTFY_TOKEN: ${NTFY_TOKEN:-}
+    volumes:
+      - ${PODMAN_SOCK}:/run/podman.sock
+      - duress_bridge:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - label=disable
+      - no-new-privileges:true
+    networks: [back, integr]
+    logging:
+      driver: k8s-file
+      options:
+        max-size: 1m
+
+networks:
+  front: {}
+  back:
+    internal: true
+  integr: {}
+
+volumes:
+  duress_audit:
+  duress_sessions:
+  duress_bridge:

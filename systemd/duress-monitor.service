@@ -1,0 +1,8 @@
+[Unit]
+Description=Duress dashboard: pemeriksaan terjadwal
+
+[Service]
+Type=oneshot
+# Sesuaikan jika proyek tidak berada di ~/duress
+WorkingDirectory=%h/duress
+ExecStart=/bin/bash %h/duress/monitor.sh

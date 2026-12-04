@@ -1,0 +1,9 @@
+[Unit]
+Description=Jalankan pemeriksaan duress tiap 15 menit
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=15min
+
+[Install]
+WantedBy=timers.target
